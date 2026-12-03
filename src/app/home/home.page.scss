@@ -390,3 +390,32 @@ ion-content.home-content {
     font-size: 0.78rem;
   }
 }
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 12px 18px;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.connection-status.online {
+  color: #35c878;
+  background: rgba(53, 200, 120, 0.12);
+}
+
+.connection-status.offline {
+  color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.12);
+}
+
+.connection-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}

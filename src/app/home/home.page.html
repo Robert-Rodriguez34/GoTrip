@@ -1,13 +1,9 @@
-
 <ion-header class="home-header ion-no-border">
   <!-- ENCABEZADO GOTRIP -->
   <header class="top-header">
 
     <div class="header-left">
-      <ion-menu-button
-        menu="main-menu"
-        class="menu-button"
-        aria-label="Abrir menú">
+      <ion-menu-button menu="main-menu" class="menu-button" aria-label="Abrir menú">
       </ion-menu-button>
 
       <div class="brand">
@@ -16,10 +12,7 @@
       </div>
     </div>
 
-    <button
-      class="notification-button" 
-      type="button"
-      aria-label="Notificaciones">
+    <button class="notification-button" type="button" aria-label="Notificaciones">
       <img src="assets/img/bell.png" alt="">
     </button>
   </header>
@@ -31,6 +24,19 @@
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
+
+  <!-- ESTADO DE CONEXIÓN -->
+  @if ((isConnected$ | async) === true) {
+  <div class="connection-status online">
+    <span class="connection-dot"></span>
+    <span>En línea</span>
+  </div>
+  } @else {
+  <div class="connection-status offline">
+    <span class="connection-dot"></span>
+    <span>Sin conexión</span>
+  </div>
+  }
 
   <!-- BUSCADOR -->
   <button class="search" type="button" (click)="reservar()">
@@ -50,19 +56,13 @@
         <h2>Reserva tu viaje</h2>
         <p>Explora nuevos destinos, encuentra tu próxima aventura.</p>
 
-        <ion-button
-          size="small"
-          class="hero-btn"
-          (click)="reservar()">
+        <ion-button size="small" class="hero-btn" (click)="reservar()">
           Reservar
           <ion-icon slot="end" name="add-outline"></ion-icon>
         </ion-button>
       </div>
 
-      <img
-        class="hero-img"
-        src="assets/img/reserva.png"
-        alt="Auto con maletas listo para un viaje">
+      <img class="hero-img" src="assets/img/reserva.png" alt="Auto con maletas listo para un viaje">
     </ion-card-content>
   </ion-card>
 
@@ -77,13 +77,10 @@
 
     <div class="categories">
       @for (cat of categories; track cat.name) {
-        <button
-          class="category"
-          type="button"
-          (click)="reservar()">
-          <img [src]="cat.img" [alt]="cat.name">
-          <span>{{ cat.name }}</span>
-        </button>
+      <button class="category" type="button" (click)="reservar()">
+        <img [src]="cat.img" [alt]="cat.name">
+        <span>{{ cat.name }}</span>
+      </button>
       }
     </div>
   </section>
@@ -95,58 +92,46 @@
     </div>
 
     @if (trips.length) {
-      <ion-list lines="none" class="trips">
-        @for (trip of trips; track trip.id) {
-          <ion-item-sliding #sliding>
+    <ion-list lines="none" class="trips">
+      @for (trip of trips; track trip.id) {
+      <ion-item-sliding #sliding>
 
-            <!-- ELEMENTO DEL VIAJE -->
-            <ion-item
-              class="trip"
-              (pointerdown)="startPress($event, trip)"
-              (pointermove)="movePress($event)"
-              (pointerup)="cancelPress()"
-              (pointerleave)="cancelPress()"
-              (pointercancel)="cancelPress()"
-              (contextmenu)="$event.preventDefault()">
+        <!-- ELEMENTO DEL VIAJE -->
+        <ion-item class="trip" (pointerdown)="startPress($event, trip)" (pointermove)="movePress($event)"
+          (pointerup)="cancelPress()" (pointerleave)="cancelPress()" (pointercancel)="cancelPress()"
+          (contextmenu)="$event.preventDefault()">
 
-              <div class="trip-icon" slot="start">
-                <ion-icon name="time-outline"></ion-icon>
-              </div>
+          <div class="trip-icon" slot="start">
+            <ion-icon name="time-outline"></ion-icon>
+          </div>
 
-              <ion-label>
-                <h4>{{ trip.title }}</h4>
-                <p>{{ trip.address }}</p>
-                <small>{{ trip.date }}</small>
-              </ion-label>
+          <ion-label>
+            <h4>{{ trip.title }}</h4>
+            <p>{{ trip.address }}</p>
+            <small>{{ trip.date }}</small>
+          </ion-label>
 
-              <ion-button
-                slot="end"
-                size="small"
-                fill="outline"
-                class="repeat-btn"
-                (click)="reagendar(trip)">
-                <ion-icon slot="start" name="refresh-outline"></ion-icon>
-                Reagendar
-              </ion-button>
+          <ion-button slot="end" size="small" fill="outline" class="repeat-btn" (click)="reagendar(trip)">
+            <ion-icon slot="start" name="refresh-outline"></ion-icon>
+            Reagendar
+          </ion-button>
 
-            </ion-item>
+        </ion-item>
 
-            <!-- DESLIZAR PARA ELIMINAR -->
-            <ion-item-options side="end">
-              <ion-item-option
-                color="danger"
-                (click)="eliminar(trip, sliding)">
-                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-              </ion-item-option>
-            </ion-item-options>
+        <!-- DESLIZAR PARA ELIMINAR -->
+        <ion-item-options side="end">
+          <ion-item-option color="danger" (click)="eliminar(trip, sliding)">
+            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+          </ion-item-option>
+        </ion-item-options>
 
-          </ion-item-sliding>
-        }
-      </ion-list>
+      </ion-item-sliding>
+      }
+    </ion-list>
     } @else {
-      <p class="empty">
-        No tienes viajes recientes. Desliza hacia abajo para actualizar.
-      </p>
+    <p class="empty">
+      No tienes viajes recientes. Desliza hacia abajo para actualizar.
+    </p>
     }
   </section>
 </ion-content>
