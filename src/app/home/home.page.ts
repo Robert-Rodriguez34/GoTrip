@@ -1,9 +1,7 @@
-
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AsyncPipe } from '@angular/common';
 import { Observable, Subscription } from 'rxjs';
-
 import { NetworkService } from '../servicest/network.service';
 import { OfflineStorageService } from '../servicest/offline-storage.service';
 
@@ -30,7 +28,6 @@ import {
 } from '@ionic/angular';
 
 import { addIcons } from 'ionicons';
-
 import {
   notificationsOutline,
   searchOutline,
@@ -91,20 +88,15 @@ export class HomePage implements OnInit, OnDestroy {
   // Estado de conexión a Internet
   isConnected$!: Observable<boolean>;
 
-  // Suscripción para detectar cambios en la conexión
   private networkSubscription?: Subscription;
-
-  // Evitar ejecuciones simultáneas de sincronización
   private isSyncing = false;
 
-  // Categorías disponibles
   categories: Category[] = [
     { name: 'Viaje', img: 'assets/img/carro.png' },
     { name: 'Moto', img: 'assets/img/moto.png' },
     { name: 'Encargos', img: 'assets/img/encargo.png' },
   ];
 
-  // Datos de ejemplo
   private readonly baseTrips: Trip[] = [
     {
       id: 1,
@@ -126,17 +118,13 @@ export class HomePage implements OnInit, OnDestroy {
     },
   ];
 
-  // Viajes mostrados en pantalla
   trips: Trip[] = [];
 
-  // Claves utilizadas en el almacenamiento local
   private readonly TRIPS_KEY = 'gotrip_trips';
   private readonly PENDING_KEY = 'gotrip_pending_sync';
-
   private pressTimer?: ReturnType<typeof setTimeout>;
   private startX = 0;
   private startY = 0;
-
   private readonly LONG_PRESS_MS = 600;
   private readonly MOVE_TOLERANCE = 10;
 
@@ -148,7 +136,6 @@ export class HomePage implements OnInit, OnDestroy {
     private offlineStorage: OfflineStorageService
   ) {
 
-    // Obtener el estado de conexión
     this.isConnected$ = this.networkService.isConnected$;
 
     addIcons({
@@ -162,7 +149,6 @@ export class HomePage implements OnInit, OnDestroy {
     });
   }
 
-  // Inicializar y recuperar los viajes guardados
   async ngOnInit() {
     try {
       const savedTrips = await this.offlineStorage.getData(this.TRIPS_KEY);
@@ -180,9 +166,7 @@ export class HomePage implements OnInit, OnDestroy {
 
     } catch (error) {
       console.error('Error al recuperar los viajes:', error);
-
       this.trips = [...this.baseTrips];
-
       await this.showToast(
         'No se pudieron recuperar los datos guardados.'
       );
@@ -198,13 +182,11 @@ export class HomePage implements OnInit, OnDestroy {
     );
   }
 
-  // Liberar la suscripción al salir de la pantalla
   ngOnDestroy() {
     this.networkSubscription?.unsubscribe();
     this.cancelPress();
   }
 
-  // Guardar los viajes en el almacenamiento local
   private async saveTripsLocally() {
     await this.offlineStorage.saveData(
       this.TRIPS_KEY,
@@ -212,7 +194,6 @@ export class HomePage implements OnInit, OnDestroy {
     );
   }
 
-  // Registrar operaciones pendientes de sincronización
   private async addPendingOperation(
     type: string,
     trip: Trip
@@ -220,7 +201,6 @@ export class HomePage implements OnInit, OnDestroy {
     const pending: PendingOperation[] =
       (await this.offlineStorage.getData(this.PENDING_KEY)) || [];
 
-    // Evitar registrar dos veces la misma eliminación
     const alreadyExists = pending.some(
       operation =>
         operation.type === type &&
@@ -242,7 +222,6 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-  // Procesar operaciones pendientes al recuperar Internet
   private async syncPendingOperations() {
     if (this.isSyncing) {
       return;
@@ -263,11 +242,8 @@ export class HomePage implements OnInit, OnDestroy {
       if (pending.length === 0) {
         return;
       }
-
-      // Simular el procesamiento de las operaciones pendientes
       console.log('Operaciones sincronizadas:', pending);
 
-      // Limpiar la cola después de procesarlas
       await this.offlineStorage.saveData(
         this.PENDING_KEY,
         []
@@ -289,7 +265,6 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-  // Pull-to-refresh: recuperar los datos guardados
   async handleRefresh(event: CustomEvent) {
     try {
       const savedTrips = await this.offlineStorage.getData(
@@ -314,7 +289,6 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-  // Restaurar los viajes originales
   async restaurarViajes() {
     this.trips = [...this.baseTrips];
 
@@ -323,7 +297,6 @@ export class HomePage implements OnInit, OnDestroy {
       this.trips
     );
 
-    // Limpiar operaciones pendientes anteriores
     await this.offlineStorage.saveData(
       this.PENDING_KEY,
       []
@@ -332,24 +305,18 @@ export class HomePage implements OnInit, OnDestroy {
     await this.showToast('Viajes restaurados correctamente');
   }
 
-  // Eliminar un viaje y guardar el cambio localmente
   async eliminar(trip: Trip, sliding: IonItemSliding) {
     await sliding.close();
-
     await this.removeTrip(trip);
   }
 
-  // Método centralizado para eliminar viajes
   private async removeTrip(trip: Trip) {
     this.trips = this.trips.filter(
       t => t.id !== trip.id
     );
 
     try {
-      // Guardar los viajes actualizados
       await this.saveTripsLocally();
-
-      // Registrar la operación pendiente
       await this.addPendingOperation('ELIMINAR_VIAJE', trip);
 
       const connected = this.networkService.getConnectionStatus();
@@ -375,7 +342,6 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-  // Long-press con menú contextual
   startPress(ev: PointerEvent, trip: Trip) {
     this.startX = ev.clientX;
     this.startY = ev.clientY;
@@ -388,7 +354,6 @@ export class HomePage implements OnInit, OnDestroy {
     );
   }
 
-  // Detectar movimiento para cancelar el long-press
   movePress(ev: PointerEvent) {
     const moved =
       Math.abs(ev.clientX - this.startX) > this.MOVE_TOLERANCE ||
@@ -399,7 +364,6 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-  // Cancelar el temporizador
   cancelPress() {
     if (this.pressTimer) {
       clearTimeout(this.pressTimer);
@@ -407,7 +371,6 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-  // Mostrar menú contextual
   private async openContextMenu(trip: Trip) {
     this.pressTimer = undefined;
 
@@ -459,12 +422,10 @@ export class HomePage implements OnInit, OnDestroy {
     this.router.navigateByUrl('/services');
   }
 
-  // Ver todos los viajes
   verTodas() {
     this.router.navigateByUrl('/services');
   }
 
-  // Mostrar mensajes
   private async showToast(message: string) {
     const toast = await this.toastCtrl.create({
       message,
@@ -475,5 +436,4 @@ export class HomePage implements OnInit, OnDestroy {
 
     await toast.present();
   }
-
 }
