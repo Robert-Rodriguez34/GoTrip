@@ -1,8 +1,8 @@
 
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AsyncPipe } from '@angular/common';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 
 import { NetworkService } from '../servicest/network.service';
 import { OfflineStorageService } from '../servicest/offline-storage.service';
@@ -86,10 +86,16 @@ interface PendingOperation {
     IonLabel,
   ],
 })
-export class HomePage implements OnInit {
+export class HomePage implements OnInit, OnDestroy {
 
   // Estado de conexión a Internet
   isConnected$!: Observable<boolean>;
+
+  // Suscripción para detectar cambios en la conexión
+  private networkSubscription?: Subscription;
+
+  // Evitar ejecuciones simultáneas de sincronización
+  private isSyncing = false;
 
   // Categorías disponibles
   categories: Category[] = [
@@ -181,6 +187,21 @@ export class HomePage implements OnInit {
         'No se pudieron recuperar los datos guardados.'
       );
     }
+
+    // Detectar cuando vuelve la conexión a Internet
+    this.networkSubscription = this.isConnected$.subscribe(
+      async (connected) => {
+        if (connected) {
+          await this.syncPendingOperations();
+        }
+      }
+    );
+  }
+
+  // Liberar la suscripción al salir de la pantalla
+  ngOnDestroy() {
+    this.networkSubscription?.unsubscribe();
+    this.cancelPress();
   }
 
   // Guardar los viajes en el almacenamiento local
@@ -221,6 +242,53 @@ export class HomePage implements OnInit {
     }
   }
 
+  // Procesar operaciones pendientes al recuperar Internet
+  private async syncPendingOperations() {
+    if (this.isSyncing) {
+      return;
+    }
+
+    const connected = this.networkService.getConnectionStatus();
+
+    if (!connected) {
+      return;
+    }
+
+    try {
+      this.isSyncing = true;
+
+      const pending: PendingOperation[] =
+        (await this.offlineStorage.getData(this.PENDING_KEY)) || [];
+
+      if (pending.length === 0) {
+        return;
+      }
+
+      // Simular el procesamiento de las operaciones pendientes
+      console.log('Operaciones sincronizadas:', pending);
+
+      // Limpiar la cola después de procesarlas
+      await this.offlineStorage.saveData(
+        this.PENDING_KEY,
+        []
+      );
+
+      await this.showToast(
+        `Sincronización completada. ${pending.length} operación(es) procesada(s).`
+      );
+
+    } catch (error) {
+      console.error('Error durante la sincronización:', error);
+
+      await this.showToast(
+        'No se pudieron sincronizar los cambios.'
+      );
+
+    } finally {
+      this.isSyncing = false;
+    }
+  }
+
   // Pull-to-refresh: recuperar los datos guardados
   async handleRefresh(event: CustomEvent) {
     try {
@@ -246,16 +314,23 @@ export class HomePage implements OnInit {
     }
   }
 
+  // Restaurar los viajes originales
   async restaurarViajes() {
-  this.trips = [...this.baseTrips];
+    this.trips = [...this.baseTrips];
 
-  await this.offlineStorage.saveData(
-    this.TRIPS_KEY,
-    this.trips
-  );
+    await this.offlineStorage.saveData(
+      this.TRIPS_KEY,
+      this.trips
+    );
 
-  await this.showToast('Viajes restaurados correctamente');
-}
+    // Limpiar operaciones pendientes anteriores
+    await this.offlineStorage.saveData(
+      this.PENDING_KEY,
+      []
+    );
+
+    await this.showToast('Viajes restaurados correctamente');
+  }
 
   // Eliminar un viaje y guardar el cambio localmente
   async eliminar(trip: Trip, sliding: IonItemSliding) {
@@ -285,8 +360,10 @@ export class HomePage implements OnInit {
         );
       } else {
         await this.showToast(
-          'Viaje eliminado. Pendiente de sincronización.'
+          'Viaje eliminado. Procesando sincronización...'
         );
+
+        await this.syncPendingOperations();
       }
 
     } catch (error) {

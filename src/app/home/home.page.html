@@ -19,6 +19,12 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" class="home-content">
+  <div class="restore-trips-container">
+    <ion-button fill="clear" size="small" (click)="restaurarViajes()">
+      <ion-icon name="refresh-outline" slot="start"></ion-icon>
+      Actualizar 
+    </ion-button>
+  </div>
 
   <!-- ACTUALIZAR CONTENIDO -->
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
@@ -38,7 +44,6 @@
   </div>
   }
 
-  <!-- BUSCADOR -->
   <button class="search" type="button" (click)="reservar()">
     <ion-icon name="search-outline"></ion-icon>
     <span class="search-text">¿A dónde vas?...</span>
@@ -49,7 +54,6 @@
     </span>
   </button>
 
-  <!-- BANNER PRINCIPAL -->
   <ion-card class="hero">
     <ion-card-content>
       <div class="hero-text">
