@@ -1,4 +1,3 @@
-
 import { Injectable } from '@angular/core';
 import { Network } from '@capacitor/network';
 import { BehaviorSubject } from 'rxjs';
@@ -9,23 +8,17 @@ import { BehaviorSubject } from 'rxjs';
 export class NetworkService {
 
   private isConnectedSubject = new BehaviorSubject<boolean>(true);
-
   isConnected$ = this.isConnectedSubject.asObservable();
-
   constructor() {
     this.initializeNetworkListener();
   }
 
   async initializeNetworkListener() {
-
-    // Consultar el estado actual de la conexión
     const status = await Network.getStatus();
-
     this.isConnectedSubject.next(
       status.connected
     );
 
-    // Escuchar los cambios de conexión en tiempo real
     await Network.addListener(
       'networkStatusChange',
       (status) => {
@@ -38,7 +31,6 @@ export class NetworkService {
           'Estado de conexión:',
           status.connected ? 'En línea' : 'Sin conexión'
         );
-
       }
     );
   }
